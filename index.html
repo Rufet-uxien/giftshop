@@ -220,11 +220,34 @@
     document.getElementById('checkout-form').addEventListener('submit', event => {
       event.preventDefault();
       if (cart.size === 0) return;
-      cart.clear();
-      renderCart();
-      event.currentTarget.reset();
+      const formData = new FormData(event.currentTarget);
+      const items = [...cart.entries()];
+      const orderLines = items.map(([id, quantity]) => {
+        const product = products.find(item => item.id === id);
+        return `• ${product.name} × ${quantity} — ${formatPrice(product.priceAZN * quantity)}`;
+      });
+      const totalAZN = items.reduce((total, [id, quantity]) => {
+        return total + products.find(product => product.id === id).priceAZN * quantity;
+      }, 0);
+      const message = [
+        'Здравствуйте! Хочу оформить заказ в GiftShop.',
+        `Имя: ${formData.get('name')}`,
+        `Телефон: ${formData.get('phone')}`,
+        `Адрес доставки: ${formData.get('address')}`,
+        '',
+        'Товары:',
+        ...orderLines,
+        `Итого: ${formatPrice(totalAZN)}`
+      ].join('\n');
+      const whatsappUrl = `https://wa.me/9940555256046?${new URLSearchParams({ text: message })}`;
+      const whatsappWindow = window.open(whatsappUrl, '_blank');
+      if (!whatsappWindow) {
+        window.location.assign(whatsappUrl);
+        return;
+      }
+      whatsappWindow.opener = null;
       toggleCart(false);
-      showToast('Спасибо! Ваш заказ принят. Мы скоро свяжемся с вами.');
+      showToast('Сообщение подготовлено в WhatsApp. Проверьте заказ и нажмите «Отправить».');
     });
 
     renderFilters();
